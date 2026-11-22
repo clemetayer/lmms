@@ -27,62 +27,40 @@
 #include "embed.h"
 #include "plugin_export.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
-
-Plugin::Descriptor PLUGIN_EXPORT bassbooster_plugin_descriptor =
-{
-	LMMS_STRINGIFY( PLUGIN_NAME ),
-	"BassBooster",
-	QT_TRANSLATE_NOOP( "PluginBrowser", "Boost your bass the fast and simple way" ),
-	"Tobias Doerffel <tobydox/at/users.sf.net>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-	Plugin::DefaultCategories::Equalization
-} ;
-
+Plugin::Descriptor PLUGIN_EXPORT bassbooster_plugin_descriptor = {LMMS_STRINGIFY(PLUGIN_NAME), "BassBooster",
+	QT_TRANSLATE_NOOP("PluginBrowser", "Boost your bass the fast and simple way"),
+	"Tobias Doerffel <tobydox/at/users.sf.net>", 0x0100, Plugin::Type::Effect, new PixmapLoader("lmms-plugin-logo"),
+	nullptr, nullptr, Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Equalization)};
 }
 
-
-
-BassBoosterEffect::BassBoosterEffect( Model* parent, const Descriptor::SubPluginFeatures::Key* key ) :
-	Effect( &bassbooster_plugin_descriptor, parent, key ),
-	m_frequencyChangeNeeded( false ),
-	m_bbFX( DspEffectLibrary::FastBassBoost( 70.0f, 1.0f, 2.8f ) ),
-	m_bbControls( this )
+BassBoosterEffect::BassBoosterEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&bassbooster_plugin_descriptor, parent, key)
+	, m_frequencyChangeNeeded(false)
+	, m_bbFX(DspEffectLibrary::FastBassBoost(70.0f, 1.0f, 2.8f))
+	, m_bbControls(this)
 {
 	changeFrequency();
 	changeGain();
 	changeRatio();
 }
 
-
-
-
-
-
-
-
 Effect::ProcessStatus BassBoosterEffect::processImpl(SampleFrame* buf, const f_cnt_t frames)
 {
 	// check out changed controls
-	if( m_frequencyChangeNeeded || m_bbControls.m_freqModel.isValueChanged() )
+	if (m_frequencyChangeNeeded || m_bbControls.m_freqModel.isValueChanged())
 	{
 		changeFrequency();
 		m_frequencyChangeNeeded = false;
 	}
-	if( m_bbControls.m_gainModel.isValueChanged() ) { changeGain(); }
-	if( m_bbControls.m_ratioModel.isValueChanged() ) { changeRatio(); }
+	if (m_bbControls.m_gainModel.isValueChanged()) { changeGain(); }
+	if (m_bbControls.m_ratioModel.isValueChanged()) { changeRatio(); }
 
 	const float const_gain = m_bbControls.m_gainModel.value();
-	const ValueBuffer *gainBuffer = m_bbControls.m_gainModel.valueBuffer();
+	const ValueBuffer* gainBuffer = m_bbControls.m_gainModel.valueBuffer();
 
 	const float d = dryLevel();
 	const float w = wetLevel();
@@ -103,46 +81,31 @@ Effect::ProcessStatus BassBoosterEffect::processImpl(SampleFrame* buf, const f_c
 	return ProcessStatus::ContinueIfNotQuiet;
 }
 
-
 inline void BassBoosterEffect::changeFrequency()
 {
 	const sample_t fac = Engine::audioEngine()->outputSampleRate() / 44100.0f;
 
-	m_bbFX.leftFX().setFrequency( m_bbControls.m_freqModel.value() * fac );
-	m_bbFX.rightFX().setFrequency( m_bbControls.m_freqModel.value() * fac );
+	m_bbFX.leftFX().setFrequency(m_bbControls.m_freqModel.value() * fac);
+	m_bbFX.rightFX().setFrequency(m_bbControls.m_freqModel.value() * fac);
 }
-
-
-
 
 inline void BassBoosterEffect::changeGain()
 {
-	m_bbFX.leftFX().setGain( m_bbControls.m_gainModel.value() );
-	m_bbFX.rightFX().setGain( m_bbControls.m_gainModel.value() );
+	m_bbFX.leftFX().setGain(m_bbControls.m_gainModel.value());
+	m_bbFX.rightFX().setGain(m_bbControls.m_gainModel.value());
 }
-
-
-
 
 inline void BassBoosterEffect::changeRatio()
 {
-	m_bbFX.leftFX().setRatio( m_bbControls.m_ratioModel.value() );
-	m_bbFX.rightFX().setRatio( m_bbControls.m_ratioModel.value() );
+	m_bbFX.leftFX().setRatio(m_bbControls.m_ratioModel.value());
+	m_bbFX.rightFX().setRatio(m_bbControls.m_ratioModel.value());
 }
 
-
-
-
-extern "C"
-{
+extern "C" {
 
 // necessary for getting instance out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main( Model* parent, void* data )
-{
-	return new BassBoosterEffect( parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key *>( data ) );
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
+{ return new BassBoosterEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
 }
-
-}
-
 
 } // namespace lmms

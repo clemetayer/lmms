@@ -31,28 +31,21 @@
 #include "LadspaManager.h"
 #include "Plugin.h"
 
-namespace lmms
-{
-
+namespace lmms {
 
 class LadspaSubPluginFeatures : public Plugin::Descriptor::SubPluginFeatures
 {
 public:
-	LadspaSubPluginFeatures( Plugin::Type _type );
+	LadspaSubPluginFeatures(Plugin::Type _type);
 
 	QString displayName(const Key& k) const override;
-	void fillDescriptionWidget( QWidget * _parent,
-												const Key * _key ) const override;
+	void fillDescriptionWidget(QWidget* _parent, const Key* _key) const override;
 
-	void listSubPluginKeys( const Plugin::Descriptor * _desc,
-												KeyList & _kl ) const override;
-	Plugin::DefaultCategories getDefaultEffectCategory(const Plugin::Descriptor* descriptor) override;
-	
+	void listSubPluginKeys(const Plugin::Descriptor* _desc, KeyList& _kl) const override;
+	QString getDefaultCategory(const Plugin::Descriptor* descriptor) override;
 
-	static ladspa_key_t subPluginKeyToLadspaKey( const Key * _key );
-
+	static ladspa_key_t subPluginKeyToLadspaKey(const Key* _key);
 };
-
 
 } // namespace lmms
 

@@ -27,32 +27,19 @@
 #include "lmms_math.h"
 #include "plugin_export.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
-
-Plugin::Descriptor PLUGIN_EXPORT reverbsc_plugin_descriptor =
-{
-	LMMS_STRINGIFY( PLUGIN_NAME ),
-	"ReverbSC",
-	QT_TRANSLATE_NOOP( "PluginBrowser", "Reverb algorithm by Sean Costello" ),
-	"Paul Batchelor",
-	0x0123,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-	Plugin::DefaultCategories::Reverb
-} ;
-
+Plugin::Descriptor PLUGIN_EXPORT reverbsc_plugin_descriptor
+	= {LMMS_STRINGIFY(PLUGIN_NAME), "ReverbSC", QT_TRANSLATE_NOOP("PluginBrowser", "Reverb algorithm by Sean Costello"),
+		"Paul Batchelor", 0x0123, Plugin::Type::Effect, new PixmapLoader("lmms-plugin-logo"), nullptr, nullptr,
+		Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Reverb)};
 }
 
-ReverbSCEffect::ReverbSCEffect( Model* parent, const Descriptor::SubPluginFeatures::Key* key ) :
-	Effect( &reverbsc_plugin_descriptor, parent, key ),
-	m_reverbSCControls( this )
+ReverbSCEffect::ReverbSCEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&reverbsc_plugin_descriptor, parent, key)
+	, m_reverbSCControls(this)
 {
 	sp_create(&sp);
 	sp->sr = Engine::audioEngine()->outputSampleRate();
@@ -83,12 +70,12 @@ Effect::ProcessStatus ReverbSCEffect::processImpl(SampleFrame* buf, const f_cnt_
 	SPFLOAT tmpL, tmpR;
 	SPFLOAT dcblkL, dcblkR;
 
-	ValueBuffer * inGainBuf = m_reverbSCControls.m_inputGainModel.valueBuffer();
-	ValueBuffer * sizeBuf = m_reverbSCControls.m_sizeModel.valueBuffer();
-	ValueBuffer * colorBuf = m_reverbSCControls.m_colorModel.valueBuffer();
-	ValueBuffer * outGainBuf = m_reverbSCControls.m_outputGainModel.valueBuffer();
+	ValueBuffer* inGainBuf = m_reverbSCControls.m_inputGainModel.valueBuffer();
+	ValueBuffer* sizeBuf = m_reverbSCControls.m_sizeModel.valueBuffer();
+	ValueBuffer* colorBuf = m_reverbSCControls.m_colorModel.valueBuffer();
+	ValueBuffer* outGainBuf = m_reverbSCControls.m_outputGainModel.valueBuffer();
 
-	for( f_cnt_t f = 0; f < frames; ++f )
+	for (f_cnt_t f = 0; f < frames; ++f)
 	{
 		auto s = std::array{buf[f][0], buf[f][1]};
 
@@ -99,14 +86,9 @@ Effect::ProcessStatus ReverbSCEffect::processImpl(SampleFrame* buf, const f_cnt_
 
 		s[0] *= inGain;
 		s[1] *= inGain;
-		revsc->feedback = (SPFLOAT)(sizeBuf ?
-			sizeBuf->values()[f]
-			: m_reverbSCControls.m_sizeModel.value());
+		revsc->feedback = (SPFLOAT)(sizeBuf ? sizeBuf->values()[f] : m_reverbSCControls.m_sizeModel.value());
 
-		revsc->lpfreq = (SPFLOAT)(colorBuf ?
-			colorBuf->values()[f]
-			: m_reverbSCControls.m_colorModel.value());
-
+		revsc->lpfreq = (SPFLOAT)(colorBuf ? colorBuf->values()[f] : m_reverbSCControls.m_colorModel.value());
 
 		sp_revsc_compute(sp, revsc, &s[0], &s[1], &tmpL, &tmpR);
 		sp_dcblock_compute(sp, dcblk[0], &tmpL, &dcblkL);
@@ -139,19 +121,11 @@ void ReverbSCEffect::changeSampleRate()
 	mutex.unlock();
 }
 
-extern "C"
-{
+extern "C" {
 
 // necessary for getting instance out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main( Model* parent, void* data )
-{
-	return new ReverbSCEffect(
-		parent,
-		static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)
-	);
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
+{ return new ReverbSCEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
 }
-
-}
-
 
 } // namespace lmms

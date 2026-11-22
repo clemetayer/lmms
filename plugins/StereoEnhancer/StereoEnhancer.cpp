@@ -22,67 +22,40 @@
  *
  */
 
-
 #include "StereoEnhancer.h"
 
 #include "Plugin.h"
 #include "embed.h"
 #include "plugin_export.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
-
-Plugin::Descriptor PLUGIN_EXPORT stereoenhancer_plugin_descriptor =
-{
-	LMMS_STRINGIFY( PLUGIN_NAME ),
-	"StereoEnhancer Effect",
-	QT_TRANSLATE_NOOP( "PluginBrowser",
-				"Plugin for enhancing stereo separation of a stereo input file" ),
-	"Lou Herard <lherard/at/gmail.com>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-	Plugin::DefaultCategories::Stereo
-} ;
-
+Plugin::Descriptor PLUGIN_EXPORT stereoenhancer_plugin_descriptor
+	= {LMMS_STRINGIFY(PLUGIN_NAME), "StereoEnhancer Effect",
+		QT_TRANSLATE_NOOP("PluginBrowser", "Plugin for enhancing stereo separation of a stereo input file"),
+		"Lou Herard <lherard/at/gmail.com>", 0x0100, Plugin::Type::Effect, new PixmapLoader("lmms-plugin-logo"),
+		nullptr, nullptr, Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Stereo)};
 }
 
-
-
-StereoEnhancerEffect::StereoEnhancerEffect(
-			Model * _parent,
-			const Descriptor::SubPluginFeatures::Key * _key ) :
-	Effect( &stereoenhancer_plugin_descriptor, _parent, _key ),
-	m_seFX( DspEffectLibrary::StereoEnhancer( 0.0f ) ),
-	m_delayBuffer( new SampleFrame[DEFAULT_BUFFER_SIZE] ),
-	m_currFrame( 0 ),
-	m_bbControls( this )
+StereoEnhancerEffect::StereoEnhancerEffect(Model* _parent, const Descriptor::SubPluginFeatures::Key* _key)
+	: Effect(&stereoenhancer_plugin_descriptor, _parent, _key)
+	, m_seFX(DspEffectLibrary::StereoEnhancer(0.0f))
+	, m_delayBuffer(new SampleFrame[DEFAULT_BUFFER_SIZE])
+	, m_currFrame(0)
+	, m_bbControls(this)
 {
 	// TODO:  Make m_delayBuffer customizable?
 	clearMyBuffer();
 }
 
-
-
-
 StereoEnhancerEffect::~StereoEnhancerEffect()
 {
-	if( m_delayBuffer )
-	{
-		delete [] m_delayBuffer;
-	}
+	if (m_delayBuffer) { delete[] m_delayBuffer; }
 
 	m_currFrame = 0;
 }
-
-
-
 
 Effect::ProcessStatus StereoEnhancerEffect::processImpl(SampleFrame* buf, const f_cnt_t frames)
 {
@@ -103,16 +76,16 @@ Effect::ProcessStatus StereoEnhancerEffect::processImpl(SampleFrame* buf, const 
 		// Calculate the correct sample frame for processing
 		int frameIndex = m_currFrame - width;
 
-		if( frameIndex < 0 )
+		if (frameIndex < 0)
 		{
 			// e.g. difference = -10, frameIndex = DBS - 10
 			frameIndex += DEFAULT_BUFFER_SIZE;
 		}
 
-		//sample_t s[2] = { buf[f][0], buf[f][1] };	//Vanilla
-		auto s = std::array{buf[f][0], m_delayBuffer[frameIndex][1]};	//Chocolate
+		// sample_t s[2] = { buf[f][0], buf[f][1] };	//Vanilla
+		auto s = std::array{buf[f][0], m_delayBuffer[frameIndex][1]}; // Chocolate
 
-		m_seFX.nextSample( s[0], s[1] );
+		m_seFX.nextSample(s[0], s[1]);
 
 		buf[f][0] = d * buf[f][0] + w * s[0];
 		buf[f][1] = d * buf[f][1] + w * s[1];
@@ -125,16 +98,8 @@ Effect::ProcessStatus StereoEnhancerEffect::processImpl(SampleFrame* buf, const 
 	return ProcessStatus::ContinueIfNotQuiet;
 }
 
-
-
-
 void StereoEnhancerEffect::processBypassedImpl()
-{
-	clearMyBuffer();
-}
-
-
-
+{ clearMyBuffer(); }
 
 void StereoEnhancerEffect::clearMyBuffer()
 {
@@ -150,22 +115,11 @@ void StereoEnhancerEffect::clearMyBuffer()
 	m_delayBufferCleared = true;
 }
 
-
-
-
-
-extern "C"
-{
+extern "C" {
 
 // necessary for getting instance out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main( Model * _parent, void * _data )
-{
-	return( new StereoEnhancerEffect( _parent,
-		static_cast<const Plugin::Descriptor::SubPluginFeatures::Key *>(
-								_data ) ) );
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* _parent, void* _data)
+{ return (new StereoEnhancerEffect(_parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(_data))); }
 }
-
-}
-
 
 } // namespace lmms

@@ -33,14 +33,12 @@
 
 class QWidget;
 
-namespace lmms
-{
+namespace lmms {
 
 class AutomatableModel;
 class PixmapLoader;
 
-namespace gui
-{
+namespace gui {
 
 class PluginView;
 
@@ -84,7 +82,7 @@ public:
 		Undefined = 255
 	};
 
-	enum class DefaultCategories
+	enum class DefaultEffectCategories
 	{
 		Other,
 		Amplifier,
@@ -110,31 +108,20 @@ public:
 		Wah
 	};
 
-	const std::map<Plugin::DefaultCategories, QString> categoriesLabels = 
-	{
-	{Plugin::DefaultCategories::Other, tr("Other")},
-	{Plugin::DefaultCategories::Amplifier, tr("Amplifier")},
-	{Plugin::DefaultCategories::Bitcrush, tr("Bitcrush")},
-	{Plugin::DefaultCategories::Chorus, tr("Chorus")},
-	{Plugin::DefaultCategories::Compressor, tr("Compressor")},
-	{Plugin::DefaultCategories::Deesser, tr("Deesser")},
-	{Plugin::DefaultCategories::Delay, tr("Delay")},
-	{Plugin::DefaultCategories::Distortion, tr("Distortion")},
-	{Plugin::DefaultCategories::Equalization, tr("Equalization")},
-	{Plugin::DefaultCategories::Filter, tr("Filter")},
-	{Plugin::DefaultCategories::Flanger, tr("Flanger")},
-	{Plugin::DefaultCategories::Gate, tr("Gate")},
-	{Plugin::DefaultCategories::Limiter, tr("Limiter")},
-	{Plugin::DefaultCategories::LowFrequencyOscillator, tr("LowFrequencyOscillator")},
-	{Plugin::DefaultCategories::Noise, tr("Noise")},
-	{Plugin::DefaultCategories::Phaser, tr("Phaser")},
-	{Plugin::DefaultCategories::Pitch, tr("Pitch")},
-	{Plugin::DefaultCategories::Reverb, tr("Reverb")},
-	{Plugin::DefaultCategories::Stereo, tr("Stereo")},
-	{Plugin::DefaultCategories::Tool, tr("Tool")},
-	{Plugin::DefaultCategories::Vocoder, tr("Vocoder")},
-	{Plugin::DefaultCategories::Wah, tr("Wah")}
-	};
+	inline static const std::map<Plugin::DefaultEffectCategories, const char*> effectCategoriesLabels = {
+		{Plugin::DefaultEffectCategories::Other, "Other"}, {Plugin::DefaultEffectCategories::Amplifier, "Amplifier"},
+		{Plugin::DefaultEffectCategories::Bitcrush, "Bitcrush"}, {Plugin::DefaultEffectCategories::Chorus, "Chorus"},
+		{Plugin::DefaultEffectCategories::Compressor, "Compressor"},
+		{Plugin::DefaultEffectCategories::Deesser, "Deesser"}, {Plugin::DefaultEffectCategories::Delay, "Delay"},
+		{Plugin::DefaultEffectCategories::Distortion, "Distortion"},
+		{Plugin::DefaultEffectCategories::Equalization, "Equalization"},
+		{Plugin::DefaultEffectCategories::Filter, "Filter"}, {Plugin::DefaultEffectCategories::Flanger, "Flanger"},
+		{Plugin::DefaultEffectCategories::Gate, "Gate"}, {Plugin::DefaultEffectCategories::Limiter, "Limiter"},
+		{Plugin::DefaultEffectCategories::LowFrequencyOscillator, "LowFrequencyOscillator"},
+		{Plugin::DefaultEffectCategories::Noise, "Noise"}, {Plugin::DefaultEffectCategories::Phaser, "Phaser"},
+		{Plugin::DefaultEffectCategories::Pitch, "Pitch"}, {Plugin::DefaultEffectCategories::Reverb, "Reverb"},
+		{Plugin::DefaultEffectCategories::Stereo, "Stereo"}, {Plugin::DefaultEffectCategories::Tool, "Tool"},
+		{Plugin::DefaultEffectCategories::Vocoder, "Vocoder"}, {Plugin::DefaultEffectCategories::Wah, "Wah"}};
 
 	//! Descriptor holds information about a plugin - every external plugin
 	//! has to instantiate such a Descriptor in an extern "C"-section so that
@@ -235,10 +222,8 @@ public:
 			//! this function is used by widgets like EffectSelectDialog
 			//! to find all possible sub plugins
 			virtual void listSubPluginKeys(const Plugin::Descriptor*, KeyList&) const {}
-			virtual Plugin::DefaultCategories getDefaultEffectCategory(const Plugin::Descriptor* descriptor)
-			{
-				return descriptor->defaultEffectCategory;
-			}
+			virtual QString getDefaultCategory(const Plugin::Descriptor* descriptor)
+			{ return tr(descriptor->defaultCategory); }
 
 		private:
 			// You can add values mapped by "Key" below
@@ -264,7 +249,7 @@ public:
 		SubPluginFeatures* subPluginFeatures;
 
 		// Optional members
-		DefaultCategories defaultEffectCategory = Plugin::DefaultCategories::Other;
+		const char* defaultCategory = Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Other);
 	};
 	// typedef a list so we can easily work with list of plugin descriptors
 	using DescriptorList = QList<Descriptor*>;
