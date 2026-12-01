@@ -23,63 +23,39 @@
  */
 
 #include "DelayEffect.h"
+
 #include "Engine.h"
-#include "embed.h"
 #include "Lfo.h"
+#include "StereoDelay.h"
+#include "embed.h"
 #include "lmms_math.h"
 #include "plugin_export.h"
-#include "StereoDelay.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
+Plugin::Descriptor PLUGIN_EXPORT delay_plugin_descriptor
+	= {LMMS_STRINGIFY(PLUGIN_NAME), "Delay", QT_TRANSLATE_NOOP("PluginBrowser", "A native delay plugin"),
+		"Dave French <contact/dot/dave/dot/french3/at/googlemail/dot/com>", 0x0100, Plugin::Type::Effect,
+		new PixmapLoader("lmms-plugin-logo"), nullptr, nullptr,
+		Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Delay)};
 
-Plugin::Descriptor PLUGIN_EXPORT delay_plugin_descriptor =
-{
-	LMMS_STRINGIFY( PLUGIN_NAME ),
-	"Delay",
-	QT_TRANSLATE_NOOP( "PluginBrowser", "A native delay plugin" ),
-	"Dave French <contact/dot/dave/dot/french3/at/googlemail/dot/com>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-} ;
-
-
-
-
-DelayEffect::DelayEffect( Model* parent, const Plugin::Descriptor::SubPluginFeatures::Key* key ) :
-	Effect( &delay_plugin_descriptor, parent, key ),
-	m_delayControls( this )
+DelayEffect::DelayEffect(Model* parent, const Plugin::Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&delay_plugin_descriptor, parent, key)
+	, m_delayControls(this)
 {
 	m_delay = 0;
-	m_delay = new StereoDelay( 20, Engine::audioEngine()->outputSampleRate() );
-	m_lfo = new Lfo( Engine::audioEngine()->outputSampleRate() );
+	m_delay = new StereoDelay(20, Engine::audioEngine()->outputSampleRate());
+	m_lfo = new Lfo(Engine::audioEngine()->outputSampleRate());
 	m_outGain = 1.0;
 }
 
-
-
-
 DelayEffect::~DelayEffect()
 {
-	if( m_delay )
-	{
-		delete m_delay;
-	}
-	if( m_lfo )
-	{
-		delete m_lfo;
-	}
+	if (m_delay) { delete m_delay; }
+	if (m_lfo) { delete m_lfo; }
 }
-
-
-
 
 Effect::ProcessStatus DelayEffect::processImpl(SampleFrame* buf, const f_cnt_t frames)
 {
@@ -91,23 +67,23 @@ Effect::ProcessStatus DelayEffect::processImpl(SampleFrame* buf, const f_cnt_t f
 	float length = m_delayControls.m_delayTimeModel.value();
 	float amplitude = m_delayControls.m_lfoAmountModel.value() * sr;
 	float lfoTime = 1.0 / m_delayControls.m_lfoTimeModel.value();
-	float feedback =  m_delayControls.m_feedbackModel.value();
-	ValueBuffer *lengthBuffer = m_delayControls.m_delayTimeModel.valueBuffer();
-	ValueBuffer *feedbackBuffer = m_delayControls.m_feedbackModel.valueBuffer();
-	ValueBuffer *lfoTimeBuffer = m_delayControls.m_lfoTimeModel.valueBuffer();
-	ValueBuffer *lfoAmountBuffer = m_delayControls.m_lfoAmountModel.valueBuffer();
+	float feedback = m_delayControls.m_feedbackModel.value();
+	ValueBuffer* lengthBuffer = m_delayControls.m_delayTimeModel.valueBuffer();
+	ValueBuffer* feedbackBuffer = m_delayControls.m_feedbackModel.valueBuffer();
+	ValueBuffer* lfoTimeBuffer = m_delayControls.m_lfoTimeModel.valueBuffer();
+	ValueBuffer* lfoAmountBuffer = m_delayControls.m_lfoAmountModel.valueBuffer();
 	int lengthInc = lengthBuffer ? 1 : 0;
 	int amplitudeInc = lfoAmountBuffer ? 1 : 0;
 	int lfoTimeInc = lfoTimeBuffer ? 1 : 0;
 	int feedbackInc = feedbackBuffer ? 1 : 0;
-	float *lengthPtr = lengthBuffer ? &( lengthBuffer->values()[ 0 ] ) : &length;
-	float *amplitudePtr = lfoAmountBuffer ? &( lfoAmountBuffer->values()[ 0 ] ) : &amplitude;
-	float *lfoTimePtr = lfoTimeBuffer ? &( lfoTimeBuffer->values()[ 0 ] ) : &lfoTime;
-	float *feedbackPtr = feedbackBuffer ? &( feedbackBuffer->values()[ 0 ] ) : &feedback;
+	float* lengthPtr = lengthBuffer ? &(lengthBuffer->values()[0]) : &length;
+	float* amplitudePtr = lfoAmountBuffer ? &(lfoAmountBuffer->values()[0]) : &amplitude;
+	float* lfoTimePtr = lfoTimeBuffer ? &(lfoTimeBuffer->values()[0]) : &lfoTime;
+	float* feedbackPtr = feedbackBuffer ? &(feedbackBuffer->values()[0]) : &feedback;
 
-	if( m_delayControls.m_outGainModel.isValueChanged() )
+	if (m_delayControls.m_outGainModel.isValueChanged())
 	{
-		m_outGain = dbfsToAmp( m_delayControls.m_outGainModel.value() );
+		m_outGain = dbfsToAmp(m_delayControls.m_outGainModel.value());
 	}
 
 	for (f_cnt_t f = 0; f < frames; ++f)
@@ -116,13 +92,13 @@ Effect::ProcessStatus DelayEffect::processImpl(SampleFrame* buf, const f_cnt_t f
 		const auto dryS = currentFrame;
 
 		// Prepare delay for current sample
-		m_delay->setFeedback( *feedbackPtr );
-		m_lfo->setFrequency( *lfoTimePtr );
+		m_delay->setFeedback(*feedbackPtr);
+		m_lfo->setFrequency(*lfoTimePtr);
 		m_currentLength = static_cast<int>(*lengthPtr * Engine::audioEngine()->outputSampleRate());
-		m_delay->setLength( m_currentLength + ( *amplitudePtr * ( float )m_lfo->tick() ) );
+		m_delay->setLength(m_currentLength + (*amplitudePtr * (float)m_lfo->tick()));
 
 		// Process the wet signal
-		m_delay->tick( currentFrame );
+		m_delay->tick(currentFrame);
 		currentFrame *= m_outGain;
 
 		// Calculate peak of wet signal
@@ -145,23 +121,16 @@ Effect::ProcessStatus DelayEffect::processImpl(SampleFrame* buf, const f_cnt_t f
 
 void DelayEffect::changeSampleRate()
 {
-	m_lfo->setSampleRate( Engine::audioEngine()->outputSampleRate() );
-	m_delay->setSampleRate( Engine::audioEngine()->outputSampleRate() );
+	m_lfo->setSampleRate(Engine::audioEngine()->outputSampleRate());
+	m_delay->setSampleRate(Engine::audioEngine()->outputSampleRate());
 }
 
+extern "C" {
 
-
-
-extern "C"
-{
-
-//needed for getting plugin out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main( Model* parent, void* data )
-{
-	return new DelayEffect( parent , static_cast<const Plugin::Descriptor::SubPluginFeatures::Key *>( data ) );
+// needed for getting plugin out of shared lib
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
+{ return new DelayEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
 }
-
-}}
-
+}
 
 } // namespace lmms

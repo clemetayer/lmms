@@ -23,42 +23,29 @@
 
 #include "FrequencyShifterEffect.h"
 
-#include "embed.h"
-#include "plugin_export.h"
-
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
-namespace lmms
-{
+#include "embed.h"
+#include "plugin_export.h"
 
-extern "C"
-{
-Plugin::Descriptor PLUGIN_EXPORT frequencyshifter_plugin_descriptor =
-{
-	LMMS_STRINGIFY(PLUGIN_NAME),
-	"Frequency Shifter",
+namespace lmms {
+
+extern "C" {
+Plugin::Descriptor PLUGIN_EXPORT frequencyshifter_plugin_descriptor = {LMMS_STRINGIFY(PLUGIN_NAME), "Frequency Shifter",
 	QT_TRANSLATE_NOOP("PluginBrowser", "A frequency shifter (not a pitch shifter) and barberpole phaser plugin"),
-	"Lost Robot <r94231/at/gmail/dot/com>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-};
+	"Lost Robot <r94231/at/gmail/dot/com>", 0x0100, Plugin::Type::Effect, new PixmapLoader("lmms-plugin-logo"), nullptr,
+	nullptr, Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Pitch)};
 PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
-{
-	return new FrequencyShifterEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data));
-}
-}// extern "C"
+{ return new FrequencyShifterEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
+} // extern "C"
 
-FrequencyShifterEffect::FrequencyShifterEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key) :
-	Effect(&frequencyshifter_plugin_descriptor, parent, key),
-	m_controls(this)
+FrequencyShifterEffect::FrequencyShifterEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&frequencyshifter_plugin_descriptor, parent, key)
+	, m_controls(this)
 {
-	connect(Engine::audioEngine(), &AudioEngine::sampleRateChanged,
-		this, &FrequencyShifterEffect::updateSampleRate);
+	connect(Engine::audioEngine(), &AudioEngine::sampleRateChanged, this, &FrequencyShifterEffect::updateSampleRate);
 	updateSampleRate();
 }
 
@@ -71,7 +58,8 @@ Effect::ProcessStatus FrequencyShifterEffect::processImpl(SampleFrame* buf, cons
 	const float spread = m_controls.m_spreadShift.value();
 	const float ring = m_controls.m_ring.value();
 	const float feedback = m_controls.m_feedback.value();
-	const float delayLen = (m_controls.m_delayLengthLong.value() + m_controls.m_delayLengthShort.value()) * 0.001f * m_sampleRate;
+	const float delayLen
+		= (m_controls.m_delayLengthLong.value() + m_controls.m_delayLengthShort.value()) * 0.001f * m_sampleRate;
 	const float delayDamp = m_controls.m_delayDamp.value();
 	const float delayGlide = m_controls.m_delayGlide.value();
 	const float lfoAmt = m_controls.m_lfoAmount.value();
@@ -153,7 +141,7 @@ Effect::ProcessStatus FrequencyShifterEffect::processImpl(SampleFrame* buf, cons
 		const float inR = buf[i][1];
 		const float fxInL = parallelFB ? (dly[0] * feedback) : (inL + dly[0] * feedback);
 		const float fxInR = parallelFB ? (dly[1] * feedback) : (inR + dly[1] * feedback);
-		
+
 		// delta phase
 		const float dPh0 = (m_trueShift[0] + lfo0) * m_twoPiOverSr;
 		const float dPh1 = (m_trueShift[1] + lfo1) * m_twoPiOverSr;
@@ -169,10 +157,10 @@ Effect::ProcessStatus FrequencyShifterEffect::processImpl(SampleFrame* buf, cons
 			for (int ch = 0; ch < 2; ++ch)
 			{
 				const float phaseValue = m_phase[ch] + m_truePhase;
-				
+
 				float sinP = std::sin(phaseValue);
 				float cosP = std::cos(phaseValue);
-				
+
 				if (doHarm)
 				{
 					// arbitrary distortion function, crossfaded with original signal
@@ -262,17 +250,18 @@ Effect::ProcessStatus FrequencyShifterEffect::processImpl(SampleFrame* buf, cons
 void FrequencyShifterEffect::updateSampleRate()
 {
 	m_sampleRate = Engine::audioEngine()->outputSampleRate();
-	
+
 	constexpr float twoPi = std::numbers::pi_v<float> * 2.0f;
 	m_twoPiOverSr = twoPi / m_sampleRate;
 
 	m_hilbert1 = HilbertIIRFloat<2>(m_sampleRate, 2.0f);
 	m_hilbert2 = HilbertIIRFloat<2>(m_sampleRate, 2.0f);
-	
+
 	// +6 provides space for interpolation
-	m_ringBufSize = (m_controls.m_delayLengthLong.maxValue() + m_controls.m_delayLengthShort.maxValue()) * 0.001f * m_sampleRate + 6.f;
+	m_ringBufSize
+		= (m_controls.m_delayLengthLong.maxValue() + m_controls.m_delayLengthShort.maxValue()) * 0.001f * m_sampleRate
+		+ 6.f;
 	m_ringBuf.resize(m_ringBufSize);
 }
 
 } // namespace lmms
-

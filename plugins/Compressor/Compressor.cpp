@@ -31,32 +31,19 @@
 #include "lmms_math.h"
 #include "plugin_export.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
-
-Plugin::Descriptor PLUGIN_EXPORT compressor_plugin_descriptor =
-{
-	LMMS_STRINGIFY(PLUGIN_NAME),
-	"Compressor",
-	QT_TRANSLATE_NOOP("PluginBrowser", "A dynamic range compressor."),
-	"Lost Robot <r94231@gmail.com>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-} ;
-
+Plugin::Descriptor PLUGIN_EXPORT compressor_plugin_descriptor
+	= {LMMS_STRINGIFY(PLUGIN_NAME), "Compressor", QT_TRANSLATE_NOOP("PluginBrowser", "A dynamic range compressor."),
+		"Lost Robot <r94231@gmail.com>", 0x0100, Plugin::Type::Effect, new PixmapLoader("lmms-plugin-logo"), nullptr,
+		nullptr, Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Compressor)};
 }
 
-
-CompressorEffect::CompressorEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key) :
-	Effect(&compressor_plugin_descriptor, parent, key),
-	m_compressorControls(this)
+CompressorEffect::CompressorEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&compressor_plugin_descriptor, parent, key)
+	, m_compressorControls(this)
 {
 	m_sampleRate = Engine::audioEngine()->outputSampleRate();
 
@@ -66,43 +53,51 @@ CompressorEffect::CompressorEffect(Model* parent, const Descriptor::SubPluginFea
 	m_crestTimeConst = std::exp(-1.f / (0.2f * m_sampleRate));
 
 	connect(&m_compressorControls.m_attackModel, SIGNAL(dataChanged()), this, SLOT(calcAttack()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_releaseModel, SIGNAL(dataChanged()), this, SLOT(calcRelease()), Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_releaseModel, SIGNAL(dataChanged()), this, SLOT(calcRelease()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_holdModel, SIGNAL(dataChanged()), this, SLOT(calcHold()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_ratioModel, SIGNAL(dataChanged()), this, SLOT(calcRatio()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_rangeModel, SIGNAL(dataChanged()), this, SLOT(calcRange()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_rmsModel, SIGNAL(dataChanged()), this, SLOT(resizeRMS()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_lookaheadLengthModel, SIGNAL(dataChanged()), this, SLOT(calcLookaheadLength()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_thresholdModel, SIGNAL(dataChanged()), this, SLOT(calcThreshold()), Qt::DirectConnection);
+	connect(&m_compressorControls.m_lookaheadLengthModel, SIGNAL(dataChanged()), this, SLOT(calcLookaheadLength()),
+		Qt::DirectConnection);
+	connect(&m_compressorControls.m_thresholdModel, SIGNAL(dataChanged()), this, SLOT(calcThreshold()),
+		Qt::DirectConnection);
 	connect(&m_compressorControls.m_kneeModel, SIGNAL(dataChanged()), this, SLOT(calcKnee()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_outGainModel, SIGNAL(dataChanged()), this, SLOT(calcOutGain()), Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_outGainModel, SIGNAL(dataChanged()), this, SLOT(calcOutGain()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_inGainModel, SIGNAL(dataChanged()), this, SLOT(calcInGain()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_tiltModel, SIGNAL(dataChanged()), this, SLOT(calcTiltCoeffs()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_tiltFreqModel, SIGNAL(dataChanged()), this, SLOT(calcTiltCoeffs()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_limiterModel, SIGNAL(dataChanged()), this, SLOT(redrawKnee()), Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_tiltModel, SIGNAL(dataChanged()), this, SLOT(calcTiltCoeffs()), Qt::DirectConnection);
+	connect(&m_compressorControls.m_tiltFreqModel, SIGNAL(dataChanged()), this, SLOT(calcTiltCoeffs()),
+		Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_limiterModel, SIGNAL(dataChanged()), this, SLOT(redrawKnee()), Qt::DirectConnection);
 	connect(&m_compressorControls.m_mixModel, SIGNAL(dataChanged()), this, SLOT(calcMix()), Qt::DirectConnection);
 
-	connect(&m_compressorControls.m_autoAttackModel, SIGNAL(dataChanged()), this, SLOT(calcAutoAttack()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_autoReleaseModel, SIGNAL(dataChanged()), this, SLOT(calcAutoRelease()), Qt::DirectConnection);
+	connect(&m_compressorControls.m_autoAttackModel, SIGNAL(dataChanged()), this, SLOT(calcAutoAttack()),
+		Qt::DirectConnection);
+	connect(&m_compressorControls.m_autoReleaseModel, SIGNAL(dataChanged()), this, SLOT(calcAutoRelease()),
+		Qt::DirectConnection);
 
-	connect(&m_compressorControls.m_thresholdModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_ratioModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_kneeModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
-	connect(&m_compressorControls.m_autoMakeupModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
+	connect(&m_compressorControls.m_thresholdModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()),
+		Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_ratioModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
+	connect(
+		&m_compressorControls.m_kneeModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()), Qt::DirectConnection);
+	connect(&m_compressorControls.m_autoMakeupModel, SIGNAL(dataChanged()), this, SLOT(calcAutoMakeup()),
+		Qt::DirectConnection);
 
 	connect(Engine::audioEngine(), SIGNAL(sampleRateChanged()), this, SLOT(changeSampleRate()));
 	changeSampleRate();
 }
-
-
-
 
 float CompressorEffect::msToCoeff(float ms)
 {
 	// Convert time in milliseconds to applicable lowpass coefficient
 	return std::exp(m_coeffPrecalc / ms);
 }
-
-
 
 void CompressorEffect::calcAutoMakeup()
 {
@@ -112,39 +107,29 @@ void CompressorEffect::calcAutoMakeup()
 	if (-m_thresholdVal < m_kneeVal)
 	{
 		const float temp = -m_thresholdVal + m_kneeVal;
-		tempGainResult = ((m_compressorControls.m_limiterModel.value() ? 0 : m_ratioVal) - 1) * temp * temp / (4 * m_kneeVal);
+		tempGainResult
+			= ((m_compressorControls.m_limiterModel.value() ? 0 : m_ratioVal) - 1) * temp * temp / (4 * m_kneeVal);
 	}
-	else// Above knee
+	else // Above knee
 	{
-		tempGainResult = m_compressorControls.m_limiterModel.value()
-			? m_thresholdVal
-			: m_thresholdVal - m_thresholdVal * m_ratioVal;
+		tempGainResult = m_compressorControls.m_limiterModel.value() ? m_thresholdVal
+																	 : m_thresholdVal - m_thresholdVal * m_ratioVal;
 	}
 
 	m_autoMakeupVal = 1.f / dbfsToAmp(tempGainResult);
 }
 
-
-
 void CompressorEffect::calcAttack()
-{
-	m_attCoeff = msToCoeff(m_compressorControls.m_attackModel.value());
-}
+{ m_attCoeff = msToCoeff(m_compressorControls.m_attackModel.value()); }
 
 void CompressorEffect::calcRelease()
-{
-	m_relCoeff = msToCoeff(m_compressorControls.m_releaseModel.value());
-}
+{ m_relCoeff = msToCoeff(m_compressorControls.m_releaseModel.value()); }
 
 void CompressorEffect::calcAutoAttack()
-{
-	m_autoAttVal = m_compressorControls.m_autoAttackModel.value() * 0.01f;
-}
+{ m_autoAttVal = m_compressorControls.m_autoAttackModel.value() * 0.01f; }
 
 void CompressorEffect::calcAutoRelease()
-{
-	m_autoRelVal = m_compressorControls.m_autoReleaseModel.value() * 0.01f;
-}
+{ m_autoRelVal = m_compressorControls.m_autoReleaseModel.value() * 0.01f; }
 
 void CompressorEffect::calcHold()
 {
@@ -170,8 +155,8 @@ void CompressorEffect::calcRange()
 {
 	// Range is inactive when turned all the way down
 	m_rangeVal = (m_compressorControls.m_rangeModel.value() > m_compressorControls.m_rangeModel.minValue())
-			? dbfsToAmp(m_compressorControls.m_rangeModel.value())
-			: 0;
+		? dbfsToAmp(m_compressorControls.m_rangeModel.value())
+		: 0;
 }
 
 void CompressorEffect::resizeRMS()
@@ -181,9 +166,7 @@ void CompressorEffect::resizeRMS()
 }
 
 void CompressorEffect::calcLookaheadLength()
-{
-	m_lookaheadLength = std::ceil((m_compressorControls.m_lookaheadLengthModel.value() / 1000.f) * m_sampleRate);
-}
+{ m_lookaheadLength = std::ceil((m_compressorControls.m_lookaheadLengthModel.value() / 1000.f) * m_sampleRate); }
 
 void CompressorEffect::calcThreshold()
 {
@@ -200,14 +183,10 @@ void CompressorEffect::calcKnee()
 }
 
 void CompressorEffect::calcInGain()
-{
-	m_inGainVal = dbfsToAmp(m_compressorControls.m_inGainModel.value());
-}
+{ m_inGainVal = dbfsToAmp(m_compressorControls.m_inGainModel.value()); }
 
 void CompressorEffect::redrawKnee()
-{
-	m_redrawKnee = true;
-}
+{ m_redrawKnee = true; }
 
 void CompressorEffect::calcTiltCoeffs()
 {
@@ -230,11 +209,7 @@ void CompressorEffect::calcTiltCoeffs()
 }
 
 void CompressorEffect::calcMix()
-{
-	m_mixVal = m_compressorControls.m_mixModel.value() * 0.01;
-}
-
-
+{ m_mixVal = m_compressorControls.m_mixModel.value() * 0.01; }
 
 Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cnt_t frames)
 {
@@ -261,7 +236,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 	const bool feedback = m_compressorControls.m_feedbackModel.value();
 	const bool lookahead = m_compressorControls.m_lookaheadModel.value();
 
-	for(f_cnt_t f = 0; f < frames; ++f)
+	for (f_cnt_t f = 0; f < frames; ++f)
 	{
 		auto drySignal = std::array{buf[f][0], buf[f][1]};
 		auto s = std::array{drySignal[0] * m_inGainVal, drySignal[1] * m_inGainVal};
@@ -273,7 +248,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 			calcTiltFilter(s[1], s[1], 1);
 		}
 
-		if (midside)// Convert left/right to mid/side
+		if (midside) // Convert left/right to mid/side
 		{
 			const float temp = s[0];
 			s[0] = (temp + s[1]) * 0.5;
@@ -291,8 +266,10 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 			float inputValue = (feedback && !lookahead) ? m_prevOut[i] : s[i];
 
 			// Calculate the crest factor of the audio by diving the peak by the RMS
-			m_crestPeakVal[i] = qMax(qMax(COMP_NOISE_FLOOR, inputValue * inputValue), m_crestTimeConst * m_crestPeakVal[i] + (1 - m_crestTimeConst) * (inputValue * inputValue));
-			m_crestRmsVal[i] = qMax(COMP_NOISE_FLOOR, m_crestTimeConst * m_crestRmsVal[i] + ((1 - m_crestTimeConst) * (inputValue * inputValue)));
+			m_crestPeakVal[i] = qMax(qMax(COMP_NOISE_FLOOR, inputValue * inputValue),
+				m_crestTimeConst * m_crestPeakVal[i] + (1 - m_crestTimeConst) * (inputValue * inputValue));
+			m_crestRmsVal[i] = qMax(COMP_NOISE_FLOOR,
+				m_crestTimeConst * m_crestRmsVal[i] + ((1 - m_crestTimeConst) * (inputValue * inputValue)));
 			m_crestFactorVal[i] = m_crestPeakVal[i] / m_crestRmsVal[i];
 
 			m_rmsVal[i] = m_rmsTimeConst * m_rmsVal[i] + ((1 - m_rmsTimeConst) * (inputValue * inputValue));
@@ -302,7 +279,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 
 			float t = inputValue;
 
-			if (t > m_yL[i])// Attack phase
+			if (t > m_yL[i]) // Attack phase
 			{
 				// We want the "resting value" of our crest factor to be with a sine wave,
 				// which with this variable has a value of 2.
@@ -316,9 +293,9 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 					: m_attCoeff;
 
 				m_yL[i] = m_yL[i] * att + (1 - att) * t;
-				m_holdTimer[i] = m_holdLength;// Reset hold timer
+				m_holdTimer[i] = m_holdLength; // Reset hold timer
 			}
-			else// Release phase
+			else // Release phase
 			{
 				float crestFactorValTemp = ((m_crestFactorVal[i] - 2.f) * m_autoRelVal) + 2.f;
 
@@ -326,7 +303,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 					? msToCoeff(2.f * m_compressorControls.m_releaseModel.value() / (crestFactorValTemp))
 					: m_relCoeff;
 
-				if (m_holdTimer[i])// Don't change peak if hold is being applied
+				if (m_holdTimer[i]) // Don't change peak if hold is being applied
 				{
 					--m_holdTimer[i];
 				}
@@ -338,15 +315,16 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 
 			// Keep it above the noise floor
 			m_yL[i] = qMax(COMP_NOISE_FLOOR, m_yL[i]);
-			
+
 			float scVal = m_yL[i];
-			
+
 			if (lookahead)
 			{
 				const float temp = scVal;
 				// Lookahead is calculated by picking the largest value between
 				// the current sidechain signal and the delayed sidechain signal.
-				scVal = std::max(m_scLookBuf[i][m_lookWrite], m_scLookBuf[i][(m_lookWrite + m_lookBufLength - m_lookaheadLength) % m_lookBufLength]);
+				scVal = std::max(m_scLookBuf[i][m_lookWrite],
+					m_scLookBuf[i][(m_lookWrite + m_lookBufLength - m_lookaheadLength) % m_lookBufLength]);
 				m_scLookBuf[i][m_lookWrite] = temp;
 			}
 
@@ -357,20 +335,19 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 
 			// Now find the gain change that should be applied,
 			// depending on the measured input value.
-			if (currentPeakDbfs - m_thresholdVal < -m_kneeVal)// Below knee
+			if (currentPeakDbfs - m_thresholdVal < -m_kneeVal) // Below knee
 			{
 				m_gainResult[i] = currentPeakDbfs;
 			}
-			else if (currentPeakDbfs - m_thresholdVal < m_kneeVal)// Within knee
+			else if (currentPeakDbfs - m_thresholdVal < m_kneeVal) // Within knee
 			{
 				const float temp = currentPeakDbfs - m_thresholdVal + m_kneeVal;
 				m_gainResult[i] = currentPeakDbfs + ((limiter ? 0 : m_ratioVal) - 1) * temp * temp / (4 * m_kneeVal);
 			}
-			else// Above knee
+			else // Above knee
 			{
-				m_gainResult[i] = limiter
-					? m_thresholdVal
-					: m_thresholdVal + (currentPeakDbfs - m_thresholdVal) * m_ratioVal;
+				m_gainResult[i]
+					= limiter ? m_thresholdVal : m_thresholdVal + (currentPeakDbfs - m_thresholdVal) * m_ratioVal;
 			}
 
 			m_gainResult[i] = dbfsToAmp(m_gainResult[i]) / scVal;
@@ -379,52 +356,47 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 
 		switch (static_cast<StereoLinkMode>(stereoLink))
 		{
-			case StereoLinkMode::Unlinked:
+		case StereoLinkMode::Unlinked: {
+			break;
+		}
+		case StereoLinkMode::Maximum: {
+			m_gainResult[0] = m_gainResult[1] = qMin(m_gainResult[0], m_gainResult[1]);
+			break;
+		}
+		case StereoLinkMode::Average: {
+			m_gainResult[0] = m_gainResult[1] = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
+			break;
+		}
+		case StereoLinkMode::Minimum: {
+			m_gainResult[0] = m_gainResult[1] = qMax(m_gainResult[0], m_gainResult[1]);
+			break;
+		}
+		case StereoLinkMode::Blend: {
+			if (blend > 0) // 0 is unlinked
 			{
-				break;
-			}
-			case StereoLinkMode::Maximum:
-			{
-				m_gainResult[0] = m_gainResult[1] = qMin(m_gainResult[0], m_gainResult[1]);
-				break;
-			}
-			case StereoLinkMode::Average:
-			{
-				m_gainResult[0] = m_gainResult[1] = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
-				break;
-			}
-			case StereoLinkMode::Minimum:
-			{
-				m_gainResult[0] = m_gainResult[1] = qMax(m_gainResult[0], m_gainResult[1]);
-				break;
-			}
-			case StereoLinkMode::Blend:
-			{
-				if (blend > 0)// 0 is unlinked
+				if (blend <= 1) // Blend to minimum volume
 				{
-					if (blend <= 1)// Blend to minimum volume
-					{
-						const float temp1 = qMin(m_gainResult[0], m_gainResult[1]);
-						m_gainResult[0] = std::lerp(m_gainResult[0], temp1, blend);
-						m_gainResult[1] = std::lerp(m_gainResult[1], temp1, blend);
-					}
-					else if (blend <= 2)// Blend to average volume
-					{
-						const float temp1 = qMin(m_gainResult[0], m_gainResult[1]);
-						const float temp2 = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
-						m_gainResult[0] = std::lerp(temp1, temp2, blend - 1);
-						m_gainResult[1] = m_gainResult[0];
-					}
-					else// Blend to maximum volume
-					{
-						const float temp1 = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
-						const float temp2 = qMax(m_gainResult[0], m_gainResult[1]);
-						m_gainResult[0] = std::lerp(temp1, temp2, blend - 2);
-						m_gainResult[1] = m_gainResult[0];
-					}
+					const float temp1 = qMin(m_gainResult[0], m_gainResult[1]);
+					m_gainResult[0] = std::lerp(m_gainResult[0], temp1, blend);
+					m_gainResult[1] = std::lerp(m_gainResult[1], temp1, blend);
 				}
-				break;
+				else if (blend <= 2) // Blend to average volume
+				{
+					const float temp1 = qMin(m_gainResult[0], m_gainResult[1]);
+					const float temp2 = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
+					m_gainResult[0] = std::lerp(temp1, temp2, blend - 1);
+					m_gainResult[1] = m_gainResult[0];
+				}
+				else // Blend to maximum volume
+				{
+					const float temp1 = (m_gainResult[0] + m_gainResult[1]) * 0.5f;
+					const float temp2 = qMax(m_gainResult[0], m_gainResult[1]);
+					m_gainResult[0] = std::lerp(temp1, temp2, blend - 2);
+					m_gainResult[1] = m_gainResult[0];
+				}
 			}
+			break;
+		}
 		}
 
 		// Bias compression to the left or right (or mid or side)
@@ -454,7 +426,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 
 		auto delayedDrySignal = std::array{s[0], s[1]};
 
-		if (midside)// Convert left/right to mid/side
+		if (midside) // Convert left/right to mid/side
 		{
 			const float temp = s[0];
 			s[0] = (temp + s[1]) * 0.5;
@@ -467,7 +439,7 @@ Effect::ProcessStatus CompressorEffect::processImpl(SampleFrame* buf, const f_cn
 		s[0] *= m_gainResult[0] * m_inGainVal * m_outGainVal * (outBalance > 0 ? 1 - outBalance : 1);
 		s[1] *= m_gainResult[1] * m_inGainVal * m_outGainVal * (outBalance < 0 ? 1 + outBalance : 1);
 
-		if (midside)// Convert mid/side back to left/right
+		if (midside) // Convert mid/side back to left/right
 		{
 			const float temp1 = s[0];
 			const float temp2 = s[1] * 0.5;
@@ -531,13 +503,11 @@ void CompressorEffect::processBypassedImpl()
 	}
 }
 
-inline void CompressorEffect::calcTiltFilter(sample_t inputSample, sample_t &outputSample, int filtNum)
+inline void CompressorEffect::calcTiltFilter(sample_t inputSample, sample_t& outputSample, int filtNum)
 {
 	m_tiltOut[filtNum] = m_a0 * inputSample + m_b1 * m_tiltOut[filtNum];
 	outputSample = inputSample + m_lgain * m_tiltOut[filtNum] + m_hgain * (inputSample - m_tiltOut[filtNum]);
 }
-
-
 
 void CompressorEffect::changeSampleRate()
 {
@@ -559,7 +529,7 @@ void CompressorEffect::changeSampleRate()
 	calcThreshold();
 	calcKnee();
 	calcRatio();
-	calcAutoMakeup();// This should be after Threshold, Knee, and Ratio
+	calcAutoMakeup(); // This should be after Threshold, Knee, and Ratio
 
 	calcAttack();
 	calcRelease();
@@ -576,18 +546,11 @@ void CompressorEffect::changeSampleRate()
 	calcAutoRelease();
 }
 
-
-
-extern "C"
-{
+extern "C" {
 
 // necessary for getting instance out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main(Model* parent, void* data)
-{
-	return new CompressorEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key *>(data));
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
+{ return new CompressorEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
 }
-
-}
-
 
 } // namespace lmms

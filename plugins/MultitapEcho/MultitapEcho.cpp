@@ -24,76 +24,60 @@
  */
 
 #include "MultitapEcho.h"
-#include "embed.h"
+
 #include "LmmsTypes.h"
+#include "Plugin.h"
+#include "embed.h"
 #include "lmms_math.h"
 #include "plugin_export.h"
 
-namespace lmms
-{
+namespace lmms {
 
+extern "C" {
 
-extern "C"
-{
-
-Plugin::Descriptor PLUGIN_EXPORT multitapecho_plugin_descriptor =
-{
-	LMMS_STRINGIFY( PLUGIN_NAME ),
-	"Multitap Echo",
-	QT_TRANSLATE_NOOP( "PluginBrowser", "A multitap echo delay plugin" ),
-	"Vesa Kivimäki <contact/dot/diizy/at/nbl/dot/fi>",
-	0x0100,
-	Plugin::Type::Effect,
-	new PixmapLoader("lmms-plugin-logo"),
-	nullptr,
-	nullptr,
-} ;
-
+Plugin::Descriptor PLUGIN_EXPORT multitapecho_plugin_descriptor
+	= {LMMS_STRINGIFY(PLUGIN_NAME), "Multitap Echo", QT_TRANSLATE_NOOP("PluginBrowser", "A multitap echo delay plugin"),
+		"Vesa Kivimäki <contact/dot/diizy/at/nbl/dot/fi>", 0x0100, Plugin::Type::Effect,
+		new PixmapLoader("lmms-plugin-logo"), nullptr, nullptr,
+		Plugin::effectCategoriesLabels.at(Plugin::DefaultEffectCategories::Delay)};
 }
 
-
-MultitapEchoEffect::MultitapEchoEffect( Model* parent, const Descriptor::SubPluginFeatures::Key* key ) :
-	Effect( &multitapecho_plugin_descriptor, parent, key ),
-	m_stages( 1 ),
-	m_controls( this ),
-	m_buffer( 16100.0f ),
-	m_sampleRate( Engine::audioEngine()->outputSampleRate() ),
-	m_sampleRatio( 1.0f / m_sampleRate )
+MultitapEchoEffect::MultitapEchoEffect(Model* parent, const Descriptor::SubPluginFeatures::Key* key)
+	: Effect(&multitapecho_plugin_descriptor, parent, key)
+	, m_stages(1)
+	, m_controls(this)
+	, m_buffer(16100.0f)
+	, m_sampleRate(Engine::audioEngine()->outputSampleRate())
+	, m_sampleRatio(1.0f / m_sampleRate)
 {
 	m_work = new SampleFrame[Engine::audioEngine()->framesPerPeriod()];
 	m_buffer.reset();
-	m_stages = static_cast<int>( m_controls.m_stages.value() );
-	updateFilters( 0, 19 );
+	m_stages = static_cast<int>(m_controls.m_stages.value());
+	updateFilters(0, 19);
 }
-
 
 MultitapEchoEffect::~MultitapEchoEffect()
-{
-	delete[] m_work;
-}
+{ delete[] m_work; }
 
-
-void MultitapEchoEffect::updateFilters( int begin, int end )
+void MultitapEchoEffect::updateFilters(int begin, int end)
 {
-	for( int i = begin; i <= end; ++i )
+	for (int i = begin; i <= end; ++i)
 	{
-		for( int s = 0; s < m_stages; ++s )
+		for (int s = 0; s < m_stages; ++s)
 		{
-			setFilterFreq( m_lpFreq[i] * m_sampleRatio, m_filter[i][s] );
+			setFilterFreq(m_lpFreq[i] * m_sampleRatio, m_filter[i][s]);
 		}
 	}
 }
 
-
-void MultitapEchoEffect::runFilter( SampleFrame* dst, SampleFrame* src, StereoOnePole & filter, const f_cnt_t frames )
+void MultitapEchoEffect::runFilter(SampleFrame* dst, SampleFrame* src, StereoOnePole& filter, const f_cnt_t frames)
 {
 	for (auto f = std::size_t{0}; f < frames; ++f)
 	{
-		dst[f][0] = filter.update( src[f][0], 0 );
-		dst[f][1] = filter.update( src[f][1], 1 );
+		dst[f][0] = filter.update(src[f][0], 0);
+		dst[f][1] = filter.update(src[f][1], 1);
 	}
 }
-
 
 Effect::ProcessStatus MultitapEchoEffect::processImpl(SampleFrame* buf, const f_cnt_t frames)
 {
@@ -103,49 +87,49 @@ Effect::ProcessStatus MultitapEchoEffect::processImpl(SampleFrame* buf, const f_
 	// get processing vars
 	const int steps = m_controls.m_steps.value();
 	const float stepLength = m_controls.m_stepLength.value();
-	const float dryGain = dbfsToAmp( m_controls.m_dryGain.value() );
+	const float dryGain = dbfsToAmp(m_controls.m_dryGain.value());
 	const bool swapInputs = m_controls.m_swapInputs.value();
-	
+
 	// check if number of stages has changed
-	if( m_controls.m_stages.isValueChanged() )
+	if (m_controls.m_stages.isValueChanged())
 	{
-		m_stages = static_cast<int>( m_controls.m_stages.value() );
-		updateFilters( 0, steps - 1 );
+		m_stages = static_cast<int>(m_controls.m_stages.value());
+		updateFilters(0, steps - 1);
 	}
-	
+
 	// add dry buffer - never swap inputs for dry
 	m_buffer.writeAddingMultiplied(buf, f_cnt_t{0}, frames, dryGain);
 
 	// swapped inputs?
-	if( swapInputs )
+	if (swapInputs)
 	{
 		float offset = stepLength;
-		for( int i = 0; i < steps; ++i ) // add all steps swapped
+		for (int i = 0; i < steps; ++i) // add all steps swapped
 		{
-			for( int s = 0; s < m_stages; ++s )
+			for (int s = 0; s < m_stages; ++s)
 			{
-				runFilter( m_work, buf, m_filter[i][s], frames );
+				runFilter(m_work, buf, m_filter[i][s], frames);
 			}
-			m_buffer.writeSwappedAddingMultiplied( m_work, offset, frames, m_amp[i] );
+			m_buffer.writeSwappedAddingMultiplied(m_work, offset, frames, m_amp[i]);
 			offset += stepLength;
 		}
 	}
 	else
 	{
 		float offset = stepLength;
-		for( int i = 0; i < steps; ++i ) // add all steps
+		for (int i = 0; i < steps; ++i) // add all steps
 		{
-			for( int s = 0; s < m_stages; ++s )
+			for (int s = 0; s < m_stages; ++s)
 			{
-				runFilter( m_work, buf, m_filter[i][s], frames );
+				runFilter(m_work, buf, m_filter[i][s], frames);
 			}
-			m_buffer.writeAddingMultiplied( m_work, offset, frames, m_amp[i] );
+			m_buffer.writeAddingMultiplied(m_work, offset, frames, m_amp[i]);
 			offset += stepLength;
 		}
 	}
-	
+
 	// pop the buffer and mix it into output
-	m_buffer.pop( m_work );
+	m_buffer.pop(m_work);
 
 	for (auto f = std::size_t{0}; f < frames; ++f)
 	{
@@ -156,17 +140,11 @@ Effect::ProcessStatus MultitapEchoEffect::processImpl(SampleFrame* buf, const f_
 	return ProcessStatus::ContinueIfNotQuiet;
 }
 
-
-extern "C"
-{
+extern "C" {
 
 // necessary for getting instance out of shared lib
-PLUGIN_EXPORT Plugin * lmms_plugin_main( Model* parent, void* data )
-{
-	return new MultitapEchoEffect( parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key *>( data ) );
+PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* parent, void* data)
+{ return new MultitapEchoEffect(parent, static_cast<const Plugin::Descriptor::SubPluginFeatures::Key*>(data)); }
 }
-
-}
-
 
 } // namespace lmms
